@@ -1527,6 +1527,13 @@
     .hdcFoot span:first-child{display:none}
     .hdcFoot span:last-child{margin-left:auto}
   }
+
+  /* 요약 카드 높이 맞춤 (숫자가 없는 "출역 입력" 칸도 같은 높이) */
+  .dz-sum{align-items:stretch}
+  .dz-sum .dz-n,.dz-sum .dz-chk{display:flex;flex-wrap:wrap;align-items:baseline;align-content:center;min-height:74px}
+  .dz-sum .dz-n u,.dz-sum .dz-n em{margin-left:5px}
+  .dz-sum .dz-n em{margin:0 5px 0 0}
+  @media (max-width:899px){ .dz-sum .dz-n,.dz-sum .dz-chk{min-height:62px} }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
