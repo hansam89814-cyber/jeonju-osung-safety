@@ -1,13 +1,13 @@
 {
-  "name": "전주 오성대우 S.O.S 안전관리",
-  "short_name": "오성대우 안전",
-  "description": "전주 오성대우 주택재건축 정비사업 일일 안전보건 현장관리",
+  "name": "SAFETY COMPASS · 전주 오성대우 안전관리",
+  "short_name": "세이프티컴퍼스",
+  "description": "전주 오성대우 주택재건축 정비사업 일일 고위험 작업 안전관리 (SAFETY COMPASS)",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#F5F7FB",
-  "theme_color": "#2F5FDB",
+  "theme_color": "#ffffff",
   "lang": "ko",
   "icons": [
     {

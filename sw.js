@@ -1,5 +1,5 @@
 // 빌드마다 캐시 이름이 바뀌므로, 재배포 시 예전 캐시가 자동으로 폐기됩니다.
-const CACHE_NAME = 'jeonju-osung-safety-202611271120';
+const CACHE_NAME = 'jeonju-osung-safety-202612081500';
 const APP_SHELL = [
   './',
   './index.html',
@@ -81,7 +81,7 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data ? event.data.text() : '' }; }
-  const title = data.title || 'S.O.S 공지';
+  const title = data.title || 'SAFETY COMPASS 공지';
   const options = {
     body: data.body || '',
     icon: './icon-192.png',
