@@ -1532,7 +1532,6 @@
   .dz-sum{align-items:stretch}
   .dz-sum .dz-n,.dz-sum .dz-chk{display:flex;flex-wrap:wrap;align-items:baseline;align-content:center;min-height:74px}
   .dz-sum .dz-n u,.dz-sum .dz-n em{margin-left:5px}
-  .dz-sum .dz-qr span{flex:1 0 100%;font-size:13px;font-weight:500} .dz-sum .dz-qr i{font-style:normal;font-weight:700;color:#a84f00}
   .dz-sum .dz-n em{margin:0 5px 0 0}
   @media (max-width:899px){ .dz-sum .dz-n,.dz-sum .dz-chk{min-height:62px} }
 </style>
@@ -3707,7 +3706,7 @@ function renderDashboard(){
   const totalTasks = list.length;
   const highRiskCount = list.filter(isHighRisk).length;
   const gradeCount = list.filter(t=>t.riskGradeHigh).length;
-  const attendanceRows = attRows(state.date);
+  const attendanceRows = state.attendanceByDate[state.date]||[];
   const totalAttendance = attendanceRows.reduce((s,r)=>s+(Number(r.workers)||0),0);
   const totalOutdoor = attendanceRows.reduce((s,r)=>s+(Number(r.outdoor)||0),0);
   const totalVulnerable = attendanceRows.reduce((s,r)=>s+(Number(r.vulnerable)||0),0);
@@ -3744,7 +3743,6 @@ function renderDashboard(){
     `<button type="button" class="dz-n risk" onclick="goToStatusView('전체','고위험')">고위험 <b>${sRisk}</b>건</button>` +
     `<button type="button" class="dz-n grade" onclick="goToStatusView('전체','상등급')">상등급 <b>${sGrade}</b>건</button>` +
     `<button type="button" class="dz-n" onclick="openAttendanceSheet()">출역 ${sAtt ? `<b>${sAtt}</b>명` : '<u>입력</u>'}</button>` +
-    qrAttendanceHTML(aRows) +
     (state.attendanceFields.outdoor ? `<button type="button" class="dz-n" onclick="openAttendanceSheet()">옥외 <b>${sOut}</b>명</button>` : '') +
     (state.attendanceFields.vulnerable ? `<button type="button" class="dz-n" onclick="openAttendanceSheet()">취약 <b>${sVul}</b>명</button>` : '') +
     (ovCount ? `<button type="button" class="dz-chk" onclick="openOversightSheet()">확인 필요 <b>${ovCount}</b>가지</button>` : '');
@@ -6118,14 +6116,6 @@ function loadAttendance(){
     if(raw) state.attendanceByDate = JSON.parse(raw);
   }catch(e){}
 }
-function attRows(dateStr){ const v = state.attendanceByDate[dateStr] || []; return (Array.isArray(v) ? v : Object.values(v)).filter(Boolean); }
-/* QR 출역 체크 요약 칸 — 누르면 QR 화면(gate.html)으로 갑니다 */
-function qrAttendanceHTML(rows){
-  const q = rows.filter(r=>r.qr), sum = k => q.reduce((s,r)=>s+(Number(r.qr[k])||0),0);
-  const go = `onclick="location.href='./gate.html'"`;
-  if(!q.length) return `<button type="button" class="dz-n" ${go}>QR 출역 <u>체크하기</u></button>`;
-  return `<button type="button" class="dz-n dz-qr" ${go}>QR 현장 <b>${sum('in')-sum('out')}</b>명<span>출근 ${sum('in')} · 퇴근 ${sum('out')}${sum('vul') ? ` · <i>취약 ${sum('vul')}</i>` : ''}</span></button>`;
-}
 function fbSaveAttendance(dateStr, rows){
   if(!fbDb) return;
   fbDb.ref('attendance/' + dateStr).set(rows).catch(err=>{
@@ -6134,7 +6124,7 @@ function fbSaveAttendance(dateStr, rows){
   });
 }
 function openAttendanceSheet(){
-  const existing = attRows(state.date);
+  const existing = state.attendanceByDate[state.date] || [];
   if(existing.length){
     state.attendanceDraft = existing.map(r=>({...r}));
   } else {
@@ -6231,8 +6221,6 @@ function saveAttendance(){
       outdoor:Number(r.outdoor)||0,
       vulnerable:Number(r.vulnerable)||0
     }));
-  // QR 출역 체크(gate.html)가 적어 둔 집계는 손으로 저장해도 남깁니다
-  attRows(state.date).forEach(o=>{ if(!o.qr) return; const r = rows.find(x=>x.company===o.company); if(r) r.qr = o.qr; });
   state.attendanceByDate[state.date] = rows;
   try{ localStorage.setItem(ATTENDANCE_KEY, JSON.stringify(state.attendanceByDate)); }catch(e){}
   fbSaveAttendance(state.date, rows);
