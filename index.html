@@ -2349,9 +2349,9 @@ const SITEPLAN_POS = {
 };
 /* 구역·담당 기본값 (책임구역제 운영안 2026.11). 관리 탭에서 고치면 Firebase settings/zones 에 저장됩니다. */
 const DEFAULT_ZONES = [
-  { no:1, buildings:['101동','102동'], arch:'이부근', safety:'최영세' },
-  { no:2, buildings:['103동','105동'], arch:'이부근', safety:'최영세' },
-  { no:3, buildings:['106동','107동'], arch:'권은용', safety:'최영세' },
+  { no:1, buildings:['101동','102동'], arch:'이부근', safety:'최승연' },
+  { no:2, buildings:['103동','105동'], arch:'이부근', safety:'최승연' },
+  { no:3, buildings:['106동','107동'], arch:'권은용', safety:'최승연' },
   { no:4, buildings:['108동','109동'], arch:'권은용', safety:'한샘' },
 ];
 const ZONE_COLORS = ['#2563EB','#16A34A','#EA580C','#9333EA','#0891B2','#DB2777','#CA8A04','#DC2626','#475569','#0F766E','#7C2D12'];
@@ -2378,8 +2378,15 @@ const CHECK_ITEMS = [
 const ZONES_KEY = 'sosZones_v1';
 /* 담당자 이름 정정. 이미 서버·기기에 저장된 옛 표기도 불러올 때 바로잡습니다. */
 const ZONE_NAME_FIX = { ['오재'+'헌']:'오재현' };
+/* 구역 담당자 교체 (2026-12-29). '권은용, 최영세'처럼 여러 명을 함께 적은 칸에서도 이름만 바꿉니다.
+   이미 저장된 점검 기록의 점검자 이름은 실제 점검한 사람의 기록이므로 바꾸지 않습니다. */
+const ZONE_STAFF_CHANGE = { '최영세':'최승연' };
 function fixZoneNames(list){
   let changed = false;
+  (list||[]).forEach(z=>['arch','safety'].forEach(k=>{
+    if(!z || typeof z[k] !== 'string') return;
+    Object.entries(ZONE_STAFF_CHANGE).forEach(([from,to])=>{ if(z[k].includes(from)){ z[k] = z[k].split(from).join(to); changed = true; } });
+  }));
   (list||[]).forEach(z=>['arch','safety'].forEach(k=>{ if(z && ZONE_NAME_FIX[z[k]]){ z[k] = ZONE_NAME_FIX[z[k]]; changed = true; } }));
   return changed;
 }
@@ -5874,7 +5881,7 @@ function attachFirebaseListeners(){
       state.zones = v.sort((a,b)=>a.no-b.no); try{ localStorage.setItem(ZONES_KEY, JSON.stringify(state.zones)); }catch(e){}
       if(fixed) fbDb.ref('settings/zones').set(state.zones).catch(()=>{});   // 서버 값도 정정
     }
-    else if(v && typeof v==='object'){ const arr = Object.values(v).filter(x=>x&&x.no); if(arr.length){ state.zones = arr.sort((a,b)=>a.no-b.no); } }
+    else if(v && typeof v==='object'){ const arr = Object.values(v).filter(x=>x&&x.no); if(arr.length){ const fixed = fixZoneNames(arr); state.zones = arr.sort((a,b)=>a.no-b.no); if(fixed) fbDb.ref('settings/zones').set(state.zones).catch(()=>{}); } }
     if(document.getElementById('view-building').classList.contains('active')) renderBuildingFilters();
     if(adminUnlocked) renderZoneAdmin();
   });
