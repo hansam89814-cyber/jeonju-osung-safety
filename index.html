@@ -3099,9 +3099,9 @@ function openDemoEdit(id){
   m.querySelectorAll('.pg-stages button').forEach(b=>b.addEventListener('click', ()=>{
     pickStage = +b.dataset.s; m.querySelectorAll('.pg-stages button').forEach(x=>x.setAttribute('aria-pressed', String(x===b)));
   }));
-  m.querySelector('.ok').addEventListener('click', ()=>{
+  m.querySelector('.ok').addEventListener('click', async ()=>{
     const err = m.querySelector('#pgErr');
-    if(needPw){ if(m.querySelector('#pgPw').value !== ADMIN_PASSWORD){ err.textContent = '비밀번호가 맞지 않아요.'; err.style.display = 'block'; return; } adminUnlocked = true; }
+    if(needPw){ const pwOk = await isAdminPassword(m.querySelector('#pgPw').value); if(!m.isConnected) return; if(!pwOk){ err.textContent = '비밀번호가 맞지 않아요.'; err.style.display = 'block'; return; } adminUnlocked = true; }
     const who = m.querySelector('#pgBy').value.trim(), note = m.querySelector('#pgNote').value.trim();
     if(!who){ err.textContent = '기록자 이름을 적어 주세요.'; err.style.display = 'block'; return; }
     try{ localStorage.setItem(DEMO_BY_KEY, who); }catch(e){}
@@ -5401,10 +5401,14 @@ function closeActionPassword(){
   _adminPwCallback = null;
   _zonePwCallback = null;
 }
-function runActionPassword(){
+async function runActionPassword(){
   const input = document.getElementById('actionPwInput');
+  // 원청 관리자 비밀번호는 등록·점검 화면에서도 통합니다 (협력업체 번호로는 관리자 기능 불가)
+  const waiting = [_zonePwCallback, _adminPwCallback, _actionPwCallback];
+  const isAdmin = await isAdminPassword(input.value);
+  if(waiting[0] !== _zonePwCallback || waiting[1] !== _adminPwCallback || waiting[2] !== _actionPwCallback) return;
   if(_zonePwCallback){
-    if(input.value === ZONE_PASSWORD){
+    if(isAdmin || input.value === ZONE_PASSWORD){
       _zonePwUntil = Date.now() + 10*60000;
       const cb = _zonePwCallback; closeActionPassword(); if(cb) cb();
     } else { showToast('점검 비밀번호가 올바르지 않습니다'); input.value=''; input.focus(); }
@@ -5412,14 +5416,14 @@ function runActionPassword(){
   }
   // 관리자 비밀번호를 요구한 경우 — 일반 비밀번호로는 통과 불가
   if(_adminPwCallback){
-    if(input.value === ADMIN_PASSWORD){
+    if(isAdmin){
       const cb = _adminPwCallback; closeActionPassword(); if(cb) cb();
     } else {
       showToast('관리자 비밀번호가 올바르지 않습니다'); input.value = ''; input.focus();
     }
     return;
   }
-  if(input.value === ACTION_PASSWORD){
+  if(isAdmin || input.value === ACTION_PASSWORD){
     const cb = _actionPwCallback;
     // 삭제처럼 매번 확인해야 하는 작업은 유예를 주지 않습니다
     if(!_actionPwAlwaysAsk) _actionPwUntil = Date.now() + ACTION_PW_GRACE_MS;
@@ -5436,10 +5440,23 @@ function runActionPassword(){
    ADMIN (관리) — 비밀번호 게이트
 ========================================================= */
 let adminUnlocked = false;
-const ADMIN_PASSWORD = '9907';
-function tryAdminLogin(){
+/* 원청 관리자 비밀번호 — 번호 자체는 적지 않고 암호화한 값만 둡니다. */
+const ADMIN_PW_SALT = '80777b914ffd6650d21498fce295a7c5';
+const ADMIN_PW_HASH = '4b1efc7dc62d44238b1509c2ef049187d8c376e524b664face76efaa8b183e54';
+async function isAdminPassword(v){
+  v = String(v||'').trim();
+  if(v.length < 6) return false;
+  try{
+    const enc = new TextEncoder();
+    const salt = new Uint8Array(ADMIN_PW_SALT.match(/../g).map(h=>parseInt(h,16)));
+    const key = await crypto.subtle.importKey('raw', enc.encode(v), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name:'PBKDF2', hash:'SHA-256', salt, iterations:600000 }, key, 256);
+    return [...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,'0')).join('') === ADMIN_PW_HASH;
+  }catch(e){ console.error('비밀번호 확인 실패', e); return false; }
+}
+async function tryAdminLogin(){
   const input = document.getElementById('adminPwInput');
-  if(input.value === ADMIN_PASSWORD){
+  if(await isAdminPassword(input.value)){
     adminUnlocked = true;
     input.value = '';
     showAdminPanel();
